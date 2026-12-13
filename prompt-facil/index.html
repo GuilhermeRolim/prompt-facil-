@@ -375,6 +375,7 @@
                         <option value="dados">Análise de Dados</option>
                         <option value="traducao">Tradução e Revisão de Texto</option>
                         <option value="imagem">Prompt para Geração de Imagem</option>
+                        <option value="nf">NF - Nota Fiscal</option>
                     </select>
 
                     <!-- Campo dinâmico apenas para Soluções Técnicas -->
@@ -415,6 +416,16 @@
                         <input type="text" id="imageAspectRatio" placeholder="Ex.: quadrado 1:1, paisagem 16:9, retrato 9:16">
                         <label for="imageAvoid">Elementos a Evitar (opcional):</label>
                         <input type="text" id="imageAvoid" placeholder="Ex.: texto, marca d'água, pessoas">
+                    </div>
+
+                    <!-- Campo dinâmico apenas para NF - Nota Fiscal -->
+                    <div id="nfFields" class="dynamic-field">
+                        <label for="migrateError">Log de Erro da Migrate (opcional):</label>
+                        <input type="text" id="migrateError" placeholder="Ex.: mensagem de rejeição exibida na tela da Migrate">
+                        <label for="invoiceData">Dados da Nota Fiscal (opcional):</label>
+                        <input type="text" id="invoiceData" placeholder="Ex.: CNPJ, NCM/código de serviço, valor">
+                        <label for="systemConfig">Configuração Atual do Sistema (opcional):</label>
+                        <input type="text" id="systemConfig" placeholder="Ex.: campos marcados/desmarcados no módulo fiscal">
                     </div>
 
                     <div id="depthLevelField">
@@ -596,6 +607,7 @@
                                 <option value="dados">Análise de Dados</option>
                                 <option value="traducao">Tradução e Revisão de Texto</option>
                                 <option value="imagem">Prompt para Geração de Imagem</option>
+                                <option value="nf">NF - Nota Fiscal</option>
                             </select>
                         </div>
                         <div class="settings-row">
