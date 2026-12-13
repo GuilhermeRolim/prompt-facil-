@@ -16,7 +16,8 @@ const {
     buildTechnicalPrompt,
     buildDataAnalysisPrompt,
     buildTranslationPrompt,
-    buildImagePrompt
+    buildImagePrompt,
+    buildNotaFiscalPrompt
 } = require('../prompt-builder.js');
 
 // ---------- depthInstructions ----------
@@ -215,4 +216,44 @@ test('buildImagePrompt sugere escolher um estilo quando não informado', () => {
 test('buildImagePrompt NÃO usa a estrutura "Aja como" nem instrução de profundidade, por ser voltado a geradores de imagem', () => {
     const prompt = buildImagePrompt('assunto X', '', '', '', '');
     assert.doesNotMatch(prompt, /Aja como/);
+});
+
+// ---------- buildNotaFiscalPrompt ----------
+
+test('buildNotaFiscalPrompt inclui a persona fixa de Contador e Auditor Fiscal Sênior', () => {
+    const prompt = buildNotaFiscalPrompt('', '', '', '', '');
+    assert.match(prompt, /Contador e Auditor Fiscal Sênior/);
+    assert.match(prompt, /NF-e, NFS-e e CT-e/);
+    assert.match(prompt, /Migrate \(InvoiCy\)/);
+    assert.match(prompt, /Reforma Tributária \(IBS\/CBS\)/);
+});
+
+test('buildNotaFiscalPrompt mantém o formato obrigatório de resposta (PARECER DO AUDITOR CONTÁBIL)', () => {
+    const prompt = buildNotaFiscalPrompt('', '', '', '', '');
+    assert.match(prompt, /📊 PARECER DO AUDITOR CONTÁBIL/);
+    assert.match(prompt, /Status do Documento:/);
+    assert.match(prompt, /🔍 1\. Incoerências ou Erros Detectados/);
+    assert.match(prompt, /🛠️ 2\. Diagnóstico no Ambiente Migrate \(InvoiCy\) & Configuração Atual/);
+    assert.match(prompt, /💡 3\. Plano de Ação & Texto de Correção/);
+});
+
+test('buildNotaFiscalPrompt NÃO inclui o bloco de dados da auditoria quando nada é preenchido', () => {
+    const prompt = buildNotaFiscalPrompt('', '', '', '', '');
+    assert.doesNotMatch(prompt, /DADOS DA AUDITORIA ATUAL/);
+});
+
+test('buildNotaFiscalPrompt inclui a descrição e os campos opcionais no bloco de dados da auditoria quando preenchidos', () => {
+    const prompt = buildNotaFiscalPrompt(
+        'nota rejeitada pela Migrate',
+        'cliente optante do Simples Nacional',
+        'CNPJ inválido no cadastro do tomador',
+        'CNPJ 12.345.678/0001-90, NCM 1234.56.78',
+        'campo "Reter ISS na Fonte" desmarcado'
+    );
+    assert.match(prompt, /DADOS DA AUDITORIA ATUAL/);
+    assert.match(prompt, /Situação relatada: nota rejeitada pela Migrate/);
+    assert.match(prompt, /Log de erro da Migrate: CNPJ inválido no cadastro do tomador/);
+    assert.match(prompt, /Dados da nota fiscal \(CNPJ, NCM\/código de serviço, etc\.\): CNPJ 12\.345\.678\/0001-90, NCM 1234\.56\.78/);
+    assert.match(prompt, /Configuração atual do sistema \(campos marcados\/desmarcados\): campo "Reter ISS na Fonte" desmarcado/);
+    assert.match(prompt, /Detalhes adicionais: cliente optante do Simples Nacional/);
 });

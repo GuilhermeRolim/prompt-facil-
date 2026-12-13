@@ -1021,6 +1021,7 @@
             document.getElementById('dataFields').style.display = 'none';
             document.getElementById('translationFields').style.display = 'none';
             document.getElementById('imageFields').style.display = 'none';
+            document.getElementById('nfFields').style.display = 'none';
 
             if (category === 'tecnico') {
                 document.getElementById('techFields').style.display = 'block';
@@ -1030,12 +1031,15 @@
                 document.getElementById('translationFields').style.display = 'block';
             } else if (category === 'imagem') {
                 document.getElementById('imageFields').style.display = 'block';
+            } else if (category === 'nf') {
+                document.getElementById('nfFields').style.display = 'block';
             }
 
-            // Nível de profundidade não se aplica a tradução (tem campo de tom próprio)
-            // nem a geração de imagem (não é uma resposta explicativa).
+            // Nível de profundidade não se aplica a tradução (tem campo de tom próprio),
+            // nem a geração de imagem (não é uma resposta explicativa), nem a NF - Nota
+            // Fiscal (o formato de resposta já é fixo e estruturado pelo próprio prompt).
             const depthField = document.getElementById('depthLevelField');
-            depthField.style.display = (category === 'traducao' || category === 'imagem') ? 'none' : 'block';
+            depthField.style.display = (category === 'traducao' || category === 'imagem' || category === 'nf') ? 'none' : 'block';
         }
 
         // Chamada inicial para campos dinâmicos
@@ -1076,6 +1080,11 @@
                 const imageAspectRatio = document.getElementById('imageAspectRatio').value.trim();
                 const imageAvoid = document.getElementById('imageAvoid').value.trim();
                 prompt = buildImagePrompt(description, details, imageStyle, imageAspectRatio, imageAvoid);
+            } else if (category === 'nf') {
+                const migrateError = document.getElementById('migrateError').value.trim();
+                const invoiceData = document.getElementById('invoiceData').value.trim();
+                const systemConfig = document.getElementById('systemConfig').value.trim();
+                prompt = buildNotaFiscalPrompt(description, details, migrateError, invoiceData, systemConfig);
             }
 
             const promptField = document.getElementById('promptText');
@@ -1636,7 +1645,8 @@
             tecnico: { label: 'Técnico', cssClass: 'history-badge tecnico' },
             dados: { label: 'Dados', cssClass: 'history-badge dados' },
             traducao: { label: 'Tradução', cssClass: 'history-badge traducao' },
-            imagem: { label: 'Imagem', cssClass: 'history-badge imagem' }
+            imagem: { label: 'Imagem', cssClass: 'history-badge imagem' },
+            nf: { label: 'NF', cssClass: 'history-badge nf' }
         };
 
         function getCategoryBadge(category) {
