@@ -247,6 +247,14 @@ testadores):
 Pra tirar o acesso depois (ex.: reverter um teste), é só voltar o campo pra
 `gratis` do mesmo jeito.
 
+### Plano Hybex (libera também a categoria "NF - Nota Fiscal")
+
+O plano `hybex` tem tudo do premium **e** a categoria "NF - Nota Fiscal", que
+não aparece para `gratis` nem `premium`. Para liberar, edite o campo `plano`
+do usuário para `hybex` (mesmo passo a passo acima). Ele é sempre manual: os
+pagamentos do Asaas e o botão "Cancelar assinatura" nunca alteram uma conta
+`hybex`.
+
 ## Pronto!
 
 Depois disso, é só abrir o `index.html` (hospedado em qualquer lugar com HTTPS —
