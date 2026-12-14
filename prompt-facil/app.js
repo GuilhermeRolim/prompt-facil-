@@ -573,7 +573,7 @@
             const categorySel = document.getElementById('prefDefaultCategory');
             const depthSel = document.getElementById('prefDefaultDepth');
             if (aiTargetSel) aiTargetSel.value = merged.defaultAiTarget;
-            if (categorySel) categorySel.value = merged.defaultCategory;
+            if (categorySel) categorySel.value = allowedCategory(merged.defaultCategory);
             if (depthSel) depthSel.value = merged.defaultDepth;
 
             const autoSaveEl = document.getElementById('prefAutoSaveHistory');
@@ -594,7 +594,7 @@
             const categoryEl = document.getElementById('category');
             const depthEl = document.getElementById('depthLevel');
             if (categoryEl && prefs.defaultCategory) {
-                categoryEl.value = prefs.defaultCategory;
+                categoryEl.value = allowedCategory(prefs.defaultCategory);
                 refreshCustomSelect('category');
                 updateDynamicFields();
             }
@@ -1327,8 +1327,43 @@
         let ultimoPagamentoConfirmadoEm = null;
         let assinaturaAtiva = false;
 
+        // Planos: 'gratis' < 'premium' < 'hybex'. Hybex tem tudo do premium e mais a
+        // categoria "NF - Nota Fiscal", que não aparece para os outros planos.
         function isPremium() {
-            return currentPlano === 'premium';
+            return currentPlano === 'premium' || currentPlano === 'hybex';
+        }
+
+        function isHybex() {
+            return currentPlano === 'hybex';
+        }
+
+        // Mostra a categoria "NF - Nota Fiscal" só para quem é Hybex: a opção é
+        // realmente removida (e não só escondida) dos dois seletores de categoria.
+        // Obs.: é uma regra de interface — o texto do prompt continua no JavaScript
+        // público do app (ver prompt-builder.js).
+        function updateCategoryOptions() {
+            const allowed = isHybex();
+            ['category', 'prefDefaultCategory'].forEach((id) => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const existing = sel.querySelector('option[value="nf"]');
+                if (allowed && !existing) {
+                    const opt = document.createElement('option');
+                    opt.value = 'nf';
+                    opt.textContent = 'NF - Nota Fiscal';
+                    sel.appendChild(opt);
+                } else if (!allowed && existing) {
+                    if (sel.value === 'nf') sel.value = 'pesquisa';
+                    existing.remove();
+                }
+                rebuildCustomSelectOptions(id);
+            });
+            updateDynamicFields();
+        }
+
+        // Categoria padrão salva como "nf" não vale para quem não é Hybex.
+        function allowedCategory(category) {
+            return (category === 'nf' && !isHybex()) ? 'pesquisa' : category;
         }
 
         function startPlanoListener(uid) {
@@ -1336,9 +1371,10 @@
             planoUnsubscribe = db.collection('users').doc(uid)
                 .onSnapshot((doc) => {
                     const data = doc.exists ? doc.data() : {};
-                    const novoPlano = data.plano === 'premium' ? 'premium' : 'gratis';
+                    const novoPlano = ['premium', 'hybex'].includes(data.plano) ? data.plano : 'gratis';
                     const mudou = novoPlano !== currentPlano;
                     currentPlano = novoPlano;
+                    if (mudou) updateCategoryOptions();
                     ultimoPagamentoConfirmadoEm = data.ultimoPagamentoConfirmadoEm || null;
                     assinaturaAtiva = !!data.asaasSubscriptionId;
                     updatePlanoBadge();
@@ -1366,6 +1402,7 @@
                 planoUnsubscribe = null;
             }
             currentPlano = 'gratis';
+            updateCategoryOptions();
             ultimoPagamentoConfirmadoEm = null;
             assinaturaAtiva = false;
             prefsAppliedFromServer = false;
@@ -1377,7 +1414,7 @@
             const badge = document.getElementById('planoBadge');
             if (!badge) return;
             badge.hidden = false;
-            badge.textContent = isPremium() ? 'Premium' : 'Grátis';
+            badge.textContent = isHybex() ? 'Hybex' : (isPremium() ? 'Premium' : 'Grátis');
             badge.classList.toggle('is-premium', isPremium());
 
             const trigger = document.getElementById('assinarTrigger');
@@ -1385,11 +1422,13 @@
 
             const configPlanoText = document.getElementById('configPlanoText');
             if (configPlanoText && auth.currentUser) {
-                configPlanoText.textContent = isPremium() ? 'Premium' : 'Grátis';
+                configPlanoText.textContent = isHybex() ? 'Hybex' : (isPremium() ? 'Premium' : 'Grátis');
             }
 
             const manageBtn = document.getElementById('configManageSubscriptionBtn');
             if (manageBtn) {
+                // Hybex é liberado manualmente (sem assinatura no Asaas), então não há o que assinar/cancelar.
+                manageBtn.hidden = isHybex();
                 manageBtn.textContent = isPremium() ? 'Cancelar assinatura' : 'Assinar Premium';
                 manageBtn.classList.toggle('btn-danger-small', isPremium());
                 manageBtn.classList.toggle('btn-ghost-small', !isPremium());

@@ -81,8 +81,8 @@ exports.criarAssinatura = onCall({ secrets: [ASAAS_API_KEY] }, async (request) =
   }
   const userData = userSnap.data();
 
-  if (userData.plano === 'premium') {
-    throw new HttpsError('already-exists', 'Essa conta já é premium.');
+  if (userData.plano === 'premium' || userData.plano === 'hybex') {
+    throw new HttpsError('already-exists', 'Essa conta já tem um plano pago.');
   }
 
   try {
@@ -175,6 +175,12 @@ exports.webhookAsaas = onRequest({ secrets: [ASAAS_WEBHOOK_TOKEN] }, async (req,
 
   try {
     const userRef = db.collection('users').doc(uid);
+    // Hybex é liberado manualmente: pagamentos do Asaas nunca mudam esse plano.
+    const atual = await userRef.get();
+    if (atual.exists && atual.data().plano === 'hybex') {
+      res.status(200).send('ignorado: conta hybex');
+      return;
+    }
     if (EVENTOS_QUE_LIBERAM.includes(tipo)) {
       await userRef.set({
         plano: 'premium',
@@ -233,6 +239,9 @@ exports.cancelarAssinatura = onCall({ secrets: [ASAAS_API_KEY] }, async (request
     throw new HttpsError('not-found', 'Perfil não encontrado.');
   }
   const userData = userSnap.data();
+  if (userData.plano === 'hybex') {
+    throw new HttpsError('failed-precondition', 'Plano Hybex não é cancelado por aqui.');
+  }
   const assinaturaId = userData.asaasSubscriptionId;
 
   if (!assinaturaId) {
