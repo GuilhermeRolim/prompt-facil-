@@ -1258,7 +1258,12 @@
             } else if (isIOS()) {
                 document.getElementById('iosModalOverlay').classList.add('show');
             } else {
-                showErrorToast('> use o menu do navegador (⋮) e escolha "Instalar app" ou "Adicionar à tela inicial"_');
+                // Opera/Opera GX e Firefox não disparam o evento de instalação, então
+                // orientamos a usar o recurso do próprio navegador (aviso neutro, não de erro).
+                const toast = document.getElementById('toast');
+                toast.textContent = '> seu navegador não permite instalar com um clique — procure o ícone de instalar na barra de endereço ou, no menu do navegador, a opção "Instalar app" / "Adicionar à tela inicial"_';
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 7000);
             }
         });
         updateInstallSettingsRow();
