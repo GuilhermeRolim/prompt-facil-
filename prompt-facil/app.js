@@ -1231,7 +1231,37 @@
         window.addEventListener('appinstalled', () => {
             hideInstallBanner();
             deferredInstallPrompt = null;
+            updateInstallSettingsRow();
         });
+
+        // Botão fixo "Instalar aplicativo" em Configurações — diferente do banner,
+        // que some em "Agora não", este fica sempre disponível.
+        function updateInstallSettingsRow() {
+            const btn = document.getElementById('configInstallBtn');
+            const text = document.getElementById('configInstallText');
+            if (!btn || !text) return;
+            if (isStandalone()) {
+                btn.hidden = true;
+                text.textContent = 'O Prompt Fácil já está instalado neste dispositivo.';
+            } else {
+                btn.hidden = false;
+                text.textContent = 'Adicione o Prompt Fácil à tela inicial do seu dispositivo.';
+            }
+        }
+
+        document.getElementById('configInstallBtn').addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+                hideInstallBanner();
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+            } else if (isIOS()) {
+                document.getElementById('iosModalOverlay').classList.add('show');
+            } else {
+                showErrorToast('> use o menu do navegador (⋮) e escolha "Instalar app" ou "Adicionar à tela inicial"_');
+            }
+        });
+        updateInstallSettingsRow();
 
         document.getElementById('installNowBtn').addEventListener('click', async () => {
             if (deferredInstallPrompt) {
